@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { SERVICES, serviceByName, type ServiceKey } from "@/lib/services";
 import { LIBRARY, SEEN, getValues, readLibrary, sheetsConfigured, todayISO, writeValues } from "@/lib/sheets";
 import {
-  IMG, discoverForService, findMovie, pool, resolveProviders, streamingServices,
+  IMG, discoverForService, findMovie, movieDetails, pool, resolveProviders, streamingServices,
   tmdbConfigured, usCertification, type Discovered,
 } from "@/lib/tmdb";
 
@@ -60,6 +60,7 @@ export async function GET(req: Request) {
         poster = found.poster_path ? `${IMG}/w500${found.poster_path}` : "";
         report.newlyMatched++;
       }
+      if (id && !poster) poster = (await movieDetails(id).catch(() => null))?.poster ?? ""; // ID typed in by hand
       libIds.add(id);
       const rating = m.rating || (await usCertification(id)) || "";
       const keys = await streamingServices(id);
@@ -98,11 +99,11 @@ export async function GET(req: Request) {
       toAdd = SERVICES.flatMap((s) =>
         candidates
           .filter((d) => d.service === s.key)
-          .sort((a, b) => b.voteAverage - a.voteAverage || b.voteCount - a.voteCount)
+          // already most-popular first from TMDB
           .slice(0, FIRST_RUN_PER_SERVICE),
       );
     } else {
-      toAdd = candidates.sort((a, b) => b.voteAverage - a.voteAverage);
+      toAdd = candidates; // most popular first
     }
     toAdd = toAdd.slice(0, MAX_ADDS_PER_NIGHT);
 

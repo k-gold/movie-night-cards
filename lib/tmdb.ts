@@ -59,6 +59,13 @@ export async function resolveProviders(): Promise<ProviderInfo[]> {
   return base;
 }
 
+export async function movieDetails(id: number) {
+  const d = await tmdb<{ id: number; title: string; release_date?: string; poster_path?: string | null }>(`/movie/${id}`, {
+    language: "en-US",
+  });
+  return { ...d, poster: d.poster_path ? `${IMG}/w500${d.poster_path}` : "" };
+}
+
 export async function findMovie(title: string, year: string) {
   type R = { results: { id: number; title: string; release_date?: string; poster_path?: string | null }[] };
   const q = { query: title, include_adult: false, language: "en-US" };
@@ -100,8 +107,9 @@ export type Discovered = {
   service: ServiceKey;
 };
 
-// The rules for auto-adding: G or PG in the US, at least 500 votes, average 7 or higher
-export const DISCOVER_RULES = { minVotes: 500, minAverage: 7, maxPages: 5 };
+// The rules for auto-adding: G or PG in the US, Animation or Family, at least 500 votes,
+// average 7 or higher, released 1980 or later, most popular first. No documentaries or music films.
+export const DISCOVER_RULES = { minVotes: 500, minAverage: 7, maxPages: 5, since: "1980-01-01" };
 
 export async function discoverForService(key: ServiceKey, ids: number[]): Promise<Discovered[]> {
   const out: Discovered[] = [];
@@ -117,7 +125,10 @@ export async function discoverForService(key: ServiceKey, ids: number[]): Promis
       "certification.lte": "PG",
       "vote_count.gte": DISCOVER_RULES.minVotes,
       "vote_average.gte": DISCOVER_RULES.minAverage,
-      sort_by: "vote_average.desc",
+      with_genres: "16|10751", // Animation or Family
+      without_genres: "99|10402", // no documentaries or music/concert films
+      "primary_release_date.gte": DISCOVER_RULES.since,
+      sort_by: "popularity.desc",
       include_adult: false,
       language: "en-US",
       page,
