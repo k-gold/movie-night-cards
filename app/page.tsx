@@ -43,49 +43,6 @@ function save(key: string, v: unknown) {
   } catch {}
 }
 
-// A short snare roll and a chime, made in the browser (no audio files)
-function useSound() {
-  const ctx = useRef<AudioContext | null>(null);
-  return useCallback((kind: "flip" | "win") => {
-    try {
-      ctx.current ??= new (window.AudioContext || (window as any).webkitAudioContext)();
-      const ac = ctx.current!;
-      if (ac.state === "suspended") ac.resume();
-      const t = ac.currentTime;
-      const rollLen = kind === "win" ? 0.9 : 0.32;
-      const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * rollLen), ac.sampleRate);
-      const d = buf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) {
-        const s = i / ac.sampleRate;
-        const hit = Math.pow(Math.max(0, Math.sin(s * Math.PI * 2 * (kind === "win" ? 22 : 28))), 6);
-        const swell = kind === "win" ? 0.3 + 0.7 * (s / rollLen) : 1 - s / rollLen;
-        d[i] = (Math.random() * 2 - 1) * hit * swell * 0.5;
-      }
-      const src = ac.createBufferSource();
-      src.buffer = buf;
-      const bp = ac.createBiquadFilter();
-      bp.type = "bandpass";
-      bp.frequency.value = 1800;
-      src.connect(bp).connect(ac.destination);
-      src.start(t);
-      const notes = kind === "win" ? [523.25, 659.25, 783.99, 1046.5] : [880, 1318.5];
-      notes.forEach((f, i) => {
-        const o = ac.createOscillator();
-        const g = ac.createGain();
-        o.type = "sine";
-        o.frequency.value = f;
-        const st = t + rollLen + i * (kind === "win" ? 0.09 : 0.05);
-        g.gain.setValueAtTime(0.0001, st);
-        g.gain.exponentialRampToValueAtTime(0.18, st + 0.01);
-        g.gain.exponentialRampToValueAtTime(0.0001, st + 0.6);
-        o.connect(g).connect(ac.destination);
-        o.start(st);
-        o.stop(st + 0.65);
-      });
-    } catch {}
-  }, []);
-}
-
 const Icon = {
   shuffle: (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -97,16 +54,6 @@ const Icon = {
       <path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.4L12 17.4l-5.7 3 1.1-6.4L2.8 9.5l6.4-.9z" />
     </svg>
   ),
-  sound: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M11 5 6 9H2v6h4l5 4V5zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14" />
-    </svg>
-  ),
-  mute: (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M11 5 6 9H2v6h4l5 4V5zM22 9l-6 6M16 9l6 6" />
-    </svg>
-  ),
 };
 
 export default function Game() {
@@ -116,15 +63,12 @@ export default function Game() {
   const [up, setUp] = useState<number[]>([]);
   const [sel, setSel] = useState<number | null>(null);
   const [tonight, setTonight] = useState<Movie | null>(null);
-  const [muted, setMuted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
-  const play = useSound();
   const dealt = useRef(false);
 
   useEffect(() => {
     setEnabled(load("mn-services", ["disney", "netflix", "prime", "apple", "hbo"]));
-    setMuted(load("mn-muted", false));
     fetch("/api/library", { cache: "no-store" })
       .then((r) => r.json())
       .then((d: Data) => setData(d))
@@ -181,7 +125,6 @@ export default function Game() {
     if (!up.includes(i)) {
       setUp((u) => [...u, i]);
       setSel(i);
-      if (!muted) play("flip");
       return;
     }
     setSel((s) => (s === i ? null : i));
@@ -197,7 +140,6 @@ export default function Game() {
     const m = deal[sel];
     setBusy(true);
     setTonight(m);
-    if (!muted) play("win");
     const fire = (o: confetti.Options) =>
       confetti({ disableForReducedMotion: true, colors: ["#f5c451", "#c8183a", "#ffffff"], ...o });
     setTimeout(() => {
@@ -257,22 +199,9 @@ export default function Game() {
   return (
     <main className="wrap">
       <header className="top">
-        <div>
-          <h1 className="brand">
-            Movie <span>night</span>
-          </h1>
-          <p className="sub">Pick a card. Any card.</p>
-        </div>
-        <button
-          className="icon-btn"
-          aria-label={muted ? "Turn sound on" : "Turn sound off"}
-          onClick={() => {
-            setMuted(!muted);
-            save("mn-muted", !muted);
-          }}
-        >
-          {muted ? Icon.mute : Icon.sound}
-        </button>
+        <h1 className="brand">
+          Movie <span>night</span>
+        </h1>
       </header>
 
       {services.length > 0 && (
@@ -298,7 +227,6 @@ export default function Game() {
             ))}
           </div>
           <div className="deck-meta">
-            <span>{data ? `${eligible.length} movies in the deck` : " "}</span>
             <details className="where">
               <summary>What&apos;s streaming now</summary>
               <div className="jw">
@@ -308,6 +236,10 @@ export default function Game() {
                     {s.name} <span aria-hidden="true">↗</span>
                   </a>
                 ))}
+                <small className="credit">
+                  Posters and streaming data from TMDB and JustWatch. This product uses the TMDB API but is not
+                  endorsed or certified by TMDB.
+                </small>
               </div>
             </details>
           </div>
@@ -381,14 +313,6 @@ export default function Game() {
           </div>
         </>
       )}
-
-      <footer className="credit">
-        Posters and streaming data from{" "}
-        <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer">
-          TMDB
-        </a>{" "}
-        and JustWatch. This product uses the TMDB API but is not endorsed or certified by TMDB.
-      </footer>
 
       <div className={`bar${selected && !tonight ? " open" : ""}`} aria-hidden={!selected || !!tonight}>
         {selected && (
