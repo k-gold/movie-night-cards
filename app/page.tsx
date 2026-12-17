@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import confetti from "canvas-confetti";
+import Cup from "./Cup";
 
 type ServiceKey = "disney" | "netflix" | "prime" | "apple" | "hbo";
 type Service = { key: ServiceKey; name: string; color: string; justwatch: string; logo: string | null };
@@ -65,10 +66,12 @@ export default function Game() {
   const [tonight, setTonight] = useState<Movie | null>(null);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState("");
+  const [tab, setTab] = useState<"cards" | "cup">("cards");
   const dealt = useRef(false);
 
   useEffect(() => {
     setEnabled(load("mn-services", ["disney", "netflix", "prime", "apple", "hbo"]));
+    setTab(load("mn-tab", "cards"));
     fetch("/api/library", { cache: "no-store" })
       .then((r) => r.json())
       .then((d: Data) => setData(d))
@@ -211,7 +214,25 @@ export default function Game() {
         </details>
       </header>
 
-      {services.length > 0 && (
+      <div className="tabs" role="tablist" aria-label="How to pick">
+        {(["cards", "cup"] as const).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => {
+              setTab(t);
+              save("mn-tab", t);
+            }}
+          >
+            {t === "cards" ? "Cards" : "Cup"}
+          </button>
+        ))}
+      </div>
+
+      {tab === "cup" && <Cup services={services} demo={Boolean(data?.setup)} />}
+
+      {tab === "cards" && services.length > 0 && (
         <>
           <div className="filters" role="group" aria-label="Streaming services">
             {services.map((s) => (
@@ -236,7 +257,7 @@ export default function Game() {
         </>
       )}
 
-      {!data && (
+      {tab === "cards" && !data && (
         <div className="grid" aria-hidden="true">
           {LETTERS.map((l) => (
             <div key={l} className="skeleton" />
@@ -244,7 +265,7 @@ export default function Game() {
         </div>
       )}
 
-      {data?.setup === "sheets" && (
+      {tab === "cards" && data?.setup === "sheets" && (
         <div className="note">
           <h2>Demo deck</h2>
           <p>These are sample movies. Connect your Google Sheet to deal from your library; the README in the GitHub repo walks through it.</p>
@@ -256,14 +277,14 @@ export default function Game() {
           <p>{data.error}</p>
         </div>
       )}
-      {data && !data.setup && !data.error && eligible.length === 0 && (
+      {tab === "cards" && data && !data.setup && !data.error && eligible.length === 0 && (
         <div className="note">
           <h2>The deck is empty</h2>
           <p>Turn a service back on, star a favorite, or add movies to your Sheet.</p>
         </div>
       )}
 
-      {deal.length > 0 && (
+      {tab === "cards" && deal.length > 0 && (
         <>
           <div className="grid">
             {deal.map((m, i) => {
@@ -304,7 +325,7 @@ export default function Game() {
         </>
       )}
 
-      <div className={`bar${selected && !tonight ? " open" : ""}`} aria-hidden={!selected || !!tonight}>
+      <div className={`bar${selected && !tonight && tab === "cards" ? " open" : ""}`} aria-hidden={!selected || !!tonight || tab !== "cards"}>
         {selected && (
           <div className="in">
             {selected.poster ? <img src={selected.poster} alt="" /> : <span className="ph" />}
