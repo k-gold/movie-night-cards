@@ -69,6 +69,10 @@ a { color: inherit; }
   transition: transform .7s cubic-bezier(.2, 1.3, .4, 1);
 }
 .card.up .inner { transform: rotateY(180deg); }
+/* Hide the back once flipped so nothing shows through (Safari ignores backface-visibility on animated layers) */
+.back, .back::before, .back::after, .back .letter { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.card.up .back { visibility: hidden; transition: visibility 0s linear .3s; }
+.card .back { transition: visibility 0s linear .3s; }
 .face {
   position: absolute; inset: 0; border-radius: 14px; overflow: hidden;
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
@@ -100,7 +104,7 @@ a { color: inherit; }
   color: var(--gold); text-shadow: 0 2px 0 var(--gold-deep), 0 0 24px rgba(245,196,81,.35);
   position: relative; z-index: 1;
 }
-.front { transform: rotateY(180deg); background: var(--surface-2); }
+.front { transform: rotateY(180deg) translateZ(1px); background: var(--surface-2); }
 .front img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .front .noposter { height: 100%; display: grid; place-items: center; padding: 10px; text-align: center; font-family: var(--display); font-size: 13px; background: linear-gradient(160deg, var(--surface-2), var(--red-deep)); }
 .front .meta {

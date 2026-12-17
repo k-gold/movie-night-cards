@@ -19,11 +19,11 @@ type Pick = { tmdbId: number | null; title: string; year: string; poster: string
 type Slip = Pick & { id: string; picker: string };
 
 const KID_RATINGS = new Set(["G", "PG"]);
+// Dark velvet tones with gold lettering, to match the card backs
 const SLICE_COLORS = [
-  { fill: "#f5c451", ink: "#1a1208" },
-  { fill: "#c8183a", ink: "#fff6ea" },
-  { fill: "#f6f1ea", ink: "#1a1208" },
-  { fill: "#5a0a17", ink: "#f5c451" },
+  { fill: "#6a1429", ink: "#f6f1ea" }, // wine
+  { fill: "#221b2e", ink: "#f5c451" }, // ink
+  { fill: "#5c4318", ink: "#f6f1ea" }, // bronze
 ];
 
 function load<T>(key: string, fallback: T): T {
@@ -273,14 +273,15 @@ export default function Cup({ services, demo }: { services: Service[]; demo: boo
               slips.map((s, i) => {
                 const [x1, y1] = pt(i * slice, R - 4);
                 const [x2, y2] = pt((i + 1) * slice, R - 4);
-                const c = SLICE_COLORS[(n % 4 === 1 && i === n - 1 ? 1 : i) % 4];
+                const c = SLICE_COLORS[(n % 3 === 1 && i === n - 1 ? 1 : i) % 3]; // no two neighbors match
                 return (
                   <g key={s.id}>
                     <path
                       d={`M${R},${R} L${x1},${y1} A${R - 4},${R - 4} 0 ${slice > 180 ? 1 : 0} 1 ${x2},${y2} Z`}
                       fill={c.fill}
-                      stroke="#0b0910"
-                      strokeWidth="1.5"
+                      stroke="#f5c451"
+                      strokeOpacity="0.55"
+                      strokeWidth="1.2"
                     />
                     <text
                       transform={`rotate(${(i + 0.5) * slice - 90} ${R} ${R})`}
