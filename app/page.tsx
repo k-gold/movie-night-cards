@@ -202,6 +202,13 @@ export default function Game() {
         <h1 className="brand">
           Movie <span>night</span>
         </h1>
+        <details className="info">
+          <summary aria-label="Credits">i</summary>
+          <p>
+            Posters and streaming data from TMDB and JustWatch. This product uses the TMDB API but is not endorsed or
+            certified by TMDB.
+          </p>
+        </details>
       </header>
 
       {services.length > 0 && (
@@ -225,23 +232,6 @@ export default function Game() {
                 )}
               </button>
             ))}
-          </div>
-          <div className="deck-meta">
-            <details className="where">
-              <summary>What&apos;s streaming now</summary>
-              <div className="jw">
-                <small>Full catalogs on JustWatch</small>
-                {services.map((s) => (
-                  <a key={s.key} href={s.justwatch} target="_blank" rel="noreferrer">
-                    {s.name} <span aria-hidden="true">↗</span>
-                  </a>
-                ))}
-                <small className="credit">
-                  Posters and streaming data from TMDB and JustWatch. This product uses the TMDB API but is not
-                  endorsed or certified by TMDB.
-                </small>
-              </div>
-            </details>
           </div>
         </>
       )}
