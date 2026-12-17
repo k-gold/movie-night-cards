@@ -350,7 +350,12 @@ export default function Cup({ services, demo }: { services: Service[]; demo: boo
 
   // ---------- Entering slips ----------
   const heads: string[] = [];
-  if (pick && pick.rating && !KID_RATINGS.has(pick.rating)) heads.push(`Rated ${pick.rating}: tonight only, it won't join the card deck`);
+  if (pick && !loadingPick && !KID_RATINGS.has(pick.rating))
+    heads.push(
+      pick.rating
+        ? `Rated ${pick.rating}: it can spin tonight, but it won't be saved to your library`
+        : "No US rating found: it can spin tonight, but it won't be saved to your library",
+    );
   if (pick && !loadingPick && pick.services.length === 0) heads.push("Not on your services, so it may need a rental");
   const canDrop = Boolean(name.trim() && pick && !loadingPick);
 

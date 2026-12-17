@@ -6,7 +6,7 @@ import { DEMO_MOVIES } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
-const ALLOWED_RATINGS = new Set(["G", "PG", ""]);
+const KID_RATINGS = new Set(["G", "PG"]);
 
 export async function GET() {
   const providers = await resolveProviders();
@@ -25,7 +25,8 @@ export async function GET() {
   try {
     const lib = await readLibrary();
     const movies = lib
-      .filter((m) => ALLOWED_RATINGS.has(m.rating))
+      // Blank ratings are only allowed until the nightly check has looked the movie up
+      .filter((m) => KID_RATINGS.has(m.rating) || (m.rating === "" && !m.tmdbId))
       .map((m) => ({
         row: m.row,
         title: m.title,
