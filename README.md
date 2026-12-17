@@ -33,12 +33,11 @@ Project → **Settings → Environment Variables**, add:
 | Name | Value |
 | --- | --- |
 | `SHEET_ID` | `1y-9HC266IyEZPZasJAJRXx826gU-BGDcPXfDcj8drgM` |
-| `GOOGLE_SERVICE_ACCOUNT_EMAIL` | `client_email` from the JSON file |
-| `GOOGLE_PRIVATE_KEY` | `private_key` from the JSON file, the whole thing including `-----BEGIN` and `\n` |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | the entire contents of the downloaded JSON key file, pasted as is |
 | `CRON_SECRET` | any long random string |
 | `TMDB_API_KEY` | add in step 4 |
 
-Then **Deployments → ⋯ → Redeploy** so the settings take effect.
+Then **Deployments → ⋯ → Redeploy** so the settings take effect. Open `/api/status` on your app to check what's connected.
 
 ### 4. TMDB key
 

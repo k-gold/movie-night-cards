@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { sheetsConfigured } from "@/lib/sheets";
+import { readLibrary, serviceAccountEmail, sheetsConfigured } from "@/lib/sheets";
 import { tmdb } from "@/lib/tmdb";
 import { serviceForProvider } from "@/lib/services";
 
@@ -15,6 +15,20 @@ export async function GET() {
     googleSheetConnected: sheetsConfigured(),
     cronSecretSet: Boolean(process.env.CRON_SECRET),
   };
+  if (sheetsConfigured()) {
+    out.serviceAccount = serviceAccountEmail();
+    try {
+      const lib = await readLibrary();
+      out.sheetWorking = true;
+      out.moviesInSheet = lib.length;
+    } catch (e) {
+      out.sheetWorking = false;
+      out.sheetError = (e as Error).message.slice(0, 300);
+    }
+  } else {
+    out.sheetIdSet = Boolean(process.env.SHEET_ID);
+    out.serviceAccountSet = Boolean(process.env.GOOGLE_SERVICE_ACCOUNT_JSON || process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL);
+  }
   if (key) {
     try {
       const d = await tmdb<{ results: { provider_id: number; provider_name: string; logo_path: string }[] }>(

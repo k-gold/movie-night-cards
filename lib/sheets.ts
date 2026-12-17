@@ -24,16 +24,41 @@ export type Movie = {
   available: boolean | null; // null = not checked yet
 };
 
+// Credentials come either from the whole service-account JSON file pasted into
+// GOOGLE_SERVICE_ACCOUNT_JSON, or from the email and private key as two variables.
+function credentials(): { email: string; key: string } | null {
+  const json = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  if (json) {
+    try {
+      const j = JSON.parse(json.trim());
+      if (j.client_email && j.private_key) return { email: j.client_email, key: j.private_key };
+    } catch {
+      return null;
+    }
+  }
+  const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
+  let key = process.env.GOOGLE_PRIVATE_KEY;
+  if (!email || !key) return null;
+  key = key.trim().replace(/^"|"$/g, "").replace(/\\n/g, "\n");
+  return { email: email.trim(), key };
+}
+
 export function sheetsConfigured() {
-  return Boolean(process.env.SHEET_ID && process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL && process.env.GOOGLE_PRIVATE_KEY);
+  return Boolean(process.env.SHEET_ID && credentials());
+}
+
+export function serviceAccountEmail() {
+  return credentials()?.email ?? null;
 }
 
 let jwt: JWT | null = null;
 async function token() {
   if (!jwt) {
+    const c = credentials();
+    if (!c) throw new Error("Google service account isn't set up");
     jwt = new JWT({
-      email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-      key: (process.env.GOOGLE_PRIVATE_KEY || "").replace(/\\n/g, "\n"),
+      email: c.email,
+      key: c.key,
       scopes: ["https://www.googleapis.com/auth/spreadsheets"],
     });
   }
@@ -43,7 +68,7 @@ async function token() {
 }
 
 async function api(path: string, init: RequestInit = {}) {
-  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${process.env.SHEET_ID}${path}`, {
+  const res = await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${(process.env.SHEET_ID || "").trim()}${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${await token()}`, "Content-Type": "application/json" },
     cache: "no-store",
